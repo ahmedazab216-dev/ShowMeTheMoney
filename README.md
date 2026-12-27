@@ -1,6 +1,6 @@
-# Show Me The Money — International Trade Operations
+# Show Me The Money — Global Trade Operations
 
-A private React + Vite workspace for buyer qualification, China supplier sourcing, RFQs, quote comparison, deal tracking, commission evidence, interactions, and follow-up tasks.
+A React + Vite workspace for worldwide buyer and supplier discovery, buyer qualification, RFQs, quote comparison, deal tracking, commission evidence, interactions, and follow-up tasks.
 
 ## Current architecture
 
@@ -11,16 +11,19 @@ A private React + Vite workspace for buyer qualification, China supplier sourcin
 - Browser credentials: Supabase publishable key only. Never use a service-role or secret key in Vite.
 - Region: Frankfurt (eu-central-1).
 
+## Global operating scope
+
+Show Me The Money is designed for worldwide trade intermediation: buyers, suppliers, sourcing opportunities, offers, requests, auctions, and clearance opportunities may originate in or target any country. There is no fixed origin country, destination region, or preferred trade corridor. Search and matching must remain geography-neutral unless a user explicitly adds a country, region, shipping lane, or other location filter for a particular opportunity.
+
 ## Workflows in the current workspace
 
-1. Maintain buyer and supplier records.
+1. Maintain buyer and supplier records from any country.
 2. Capture buyer requests and request line items.
 3. Record supplier quotations and quote line items.
 4. Track deals and the related buyer/supplier/request/quote.
 5. Record written commission terms and evidence.
-6. Track interactions and tasks/follow-ups.\n7. Use Supplier Match Center to rank potential suppliers against saved buyer-request line items using keyword overlap from supplier categories and notes. Match scores are discovery hints only, not supplier verification.
-
-The workspace is designed for remote-first China → East Africa trade intermediation, starting with Tanzania. It is buyer-first: no speculative stock purchases or supplier commitments without a qualified buyer request. Commission terms must be disclosed and documented with both parties.
+6. Track interactions and tasks/follow-ups.
+7. Use Supplier Match Center to rank potential suppliers against saved buyer-request line items using keyword overlap from supplier categories and notes. Match scores are discovery hints only, not supplier verification.
 
 ## Setup
 
@@ -37,7 +40,7 @@ The workspace is designed for remote-first China → East Africa trade intermedi
 - Prepare recipient lists and message drafts for review; external outreach requires explicit approval.
 - No contract signing, commercial acceptance, financial commitment, or payment action is automated.
 - The database blocks commission due/paid states until both-party agreement and trigger evidence are recorded.
-- Do not store credentials, secret keys, customer exports, or private trade documents in this public repository.
+- Do not store credentials, secret keys, customer exports, or private trade documents in the Git repository.
 
 ## Release status
 
