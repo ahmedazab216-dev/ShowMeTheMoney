@@ -20,3 +20,17 @@ select,.form-grid select{border:1px solid #dfe7e1;border-radius:8px;padding:11px
 .detail-grid dt{font-size:10px;font-weight:800;color:#7b8b81;margin-bottom:5px}
 .detail-grid dd{font-size:13px;color:#26372d;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 @media(max-width:680px){.detail-grid{grid-template-columns:1fr}}
+
+.match-list{display:grid;gap:14px}
+.match-card{border:1px solid #e7ede8;border-radius:12px;padding:16px}
+.match-title{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.match-title h3{margin:7px 0 4px;font-size:15px}
+.match-title p{margin:0}
+.match-quantity{font-size:12px;font-weight:800;color:#385544;background:#eff5ef;border-radius:20px;padding:7px 10px;white-space:nowrap}
+.match-results{display:grid;gap:8px}
+.match-result{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #edf1ed;padding:11px 0}
+.match-result b{font-size:12px;color:#26372d}
+.match-result p{font-size:11px;color:#748278;margin:4px 0}
+.match-result small{font-size:10px;color:#8b988f}
+.match-score{font-size:16px;font-weight:800;color:#946f18;text-align:right;white-space:nowrap}
+.match-score small{display:block;font-size:9px;font-weight:600}
