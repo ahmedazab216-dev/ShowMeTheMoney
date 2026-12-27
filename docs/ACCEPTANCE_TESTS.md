@@ -1,5 +1,13 @@
 # Acceptance test plan — Show Me The Money
 
+## Worldwide operating scope
+
+- [ ] Create buyer and supplier records with countries from different world regions.
+- [ ] Create RFQs and quotations whose origin and destination countries vary; no fixed trade corridor is assumed.
+- [ ] Confirm buyer/supplier discovery and matching do not silently restrict results to a particular country or region.
+- [ ] Confirm country, region, and shipping-lane filters are optional and apply only when explicitly selected for an opportunity.
+- [ ] Confirm prices, currencies, units, and shipping terms can be recorded without assuming one local market.
+
 Run these checks in a non-production test workspace after the first owner account is bootstrapped.
 
 ## Authentication and roles
