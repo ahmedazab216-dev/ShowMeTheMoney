@@ -18,7 +18,7 @@ A private React + Vite workspace for buyer qualification, China supplier sourcin
 3. Record supplier quotations and quote line items.
 4. Track deals and the related buyer/supplier/request/quote.
 5. Record written commission terms and evidence.
-6. Track interactions and tasks/follow-ups.
+6. Track interactions and tasks/follow-ups.\n7. Use Supplier Match Center to rank potential suppliers against saved buyer-request line items using keyword overlap from supplier categories and notes. Match scores are discovery hints only, not supplier verification.
 
 The workspace is designed for remote-first China → East Africa trade intermediation, starting with Tanzania. It is buyer-first: no speculative stock purchases or supplier commitments without a qualified buyer request. Commission terms must be disclosed and documented with both parties.
 
@@ -41,4 +41,4 @@ The workspace is designed for remote-first China → East Africa trade intermedi
 
 ## Release status
 
-This is an active development branch, not a production release. CI build and role-based acceptance tests must pass before deployment. See [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md) for owner bootstrap and verification.
+This is an active development branch, not a production release. CI build and role-based acceptance tests must pass before deployment. See [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md) for owner bootstrap and [docs/ACCEPTANCE_TESTS.md](docs/ACCEPTANCE_TESTS.md) for the role-based test plan.
