@@ -4,6 +4,8 @@ on:
     branches: [main, feature/trade-crm-v1-workspace]
   push:
     branches: [main, feature/trade-crm-v1-workspace, feature/global-opportunity-engine-v1.1]
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
       publish_to_play:
@@ -116,3 +118,24 @@ jobs:
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           tracks: internal
           status: draft
+
+  discovery:
+    name: Daily global RSS discovery
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Invoke authenticated discovery scheduler
+        env:
+          DISCOVERY_CRON_SECRET: ${{ secrets.DISCOVERY_CRON_SECRET }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$DISCOVERY_CRON_SECRET" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Daily discovery is not activated yet. Configure DISCOVERY_CRON_SECRET in Supabase Edge Function secrets and both DISCOVERY_CRON_SECRET and SUPABASE_ANON_KEY in GitHub Actions secrets."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "https://vjzjhvvuyxfgrwbmhdwe.supabase.co/functions/v1/discover-opportunities" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "x-discovery-secret: $DISCOVERY_CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{}'
