@@ -67,7 +67,7 @@ begin
    least(100,
     (case when o.category is not null and lower(o.category)=lower(coalesce(ri.product_name,'')) then 30 else 0 end)+
     (case when o.brand is not null and lower(coalesce(ri.specifications,'')) like '%'||lower(o.brand)||'%' then 10 else 0 end)+
-    (case when o.origin_country is not null and lower(o.origin_country)=lower(r.destination_country) then 10 else 0 end)+
+    (case when o.origin_country is not null and lower(coalesce(o.destination_notes,'')) like '%'||lower(r.destination_country)||'%' then 10 else 0 end)+
     (case when o.quantity is not null and ri.quantity is not null and o.quantity>=ri.quantity then 5 else 0 end)+
     (case when o.unit is not null and ri.unit is not null and lower(o.unit)=lower(ri.unit) then 5 else 0 end)+
     (case when o.currency=r.currency then 5 else 0 end)+
@@ -82,7 +82,7 @@ begin
    jsonb_build_array(
     case when o.category is not null and lower(o.category)=lower(coalesce(ri.product_name,'')) then jsonb_build_object('factor','category','weight',30,'result','exact') end,
     case when o.brand is not null and lower(coalesce(ri.specifications,'')) like '%'||lower(o.brand)||'%' then jsonb_build_object('factor','brand','weight',10,'result','mentioned') end,
-    case when o.origin_country is not null and lower(o.origin_country)=lower(r.destination_country) then jsonb_build_object('factor','destination_country','weight',10,'result','same_country') end,
+    case when o.origin_country is not null and lower(coalesce(o.destination_notes,'')) like '%'||lower(r.destination_country)||'%' then jsonb_build_object('factor','destination_country','weight',10,'result','same_country') end,
     case when o.quantity is not null and ri.quantity is not null and o.quantity>=ri.quantity then jsonb_build_object('factor','quantity','weight',5,'result','sufficient') end,
     case when o.unit is not null and ri.unit is not null and lower(o.unit)=lower(ri.unit) then jsonb_build_object('factor','unit','weight',5,'result','same_unit') end,
     case when o.currency=r.currency then jsonb_build_object('factor','currency','weight',5,'result','same_currency') end,
