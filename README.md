@@ -15,7 +15,7 @@ A React + Vite workspace for worldwide buyer and supplier discovery, buyer quali
 
 Show Me The Money is designed for worldwide trade intermediation: buyers, suppliers, sourcing opportunities, offers, requests, auctions, and clearance opportunities may originate in or target any country. There is no fixed origin country, destination region, or preferred trade corridor. Search and matching must remain geography-neutral unless a user explicitly adds a country, region, shipping lane, or other location filter for a particular opportunity.
 
-## Workflows in the current workspace
+## Global Opportunity Engine v1.1 (in development)\n\n- Capture global new offers, surplus, clearance, liquidation and auction opportunities with source URLs, origin, quantities, prices, expiry, evidence, supplier links and verification status.\n- Link opportunities to the existing supplier and buyer-request records rather than creating a separate CRM.\n- Store reviewable opportunity-to-RFQ match suggestions; match scores are discovery hints and never substitute for supplier verification.\n- The v1.1 database migration adds `sourcing_opportunities` and `opportunity_matches`, with RLS restricted to active team members and owner/admin deletion.\n\n## Workflows in the current workspace
 
 1. Maintain buyer and supplier records from any country.
 2. Capture buyer requests and request line items.
@@ -42,6 +42,6 @@ Show Me The Money is designed for worldwide trade intermediation: buyers, suppli
 - The database blocks commission due/paid states until both-party agreement and trigger evidence are recorded.
 - Do not store credentials, secret keys, customer exports, or private trade documents in the Git repository.
 
-## Release status
+## Web and Android release strategy\n\nThe web workspace remains the primary application. Android packaging (APK for internal testing and signed AAB for Google Play) is a release target, not yet a completed deliverable. Before submission, verify responsive behavior, authentication, role-based access, RLS, privacy/data-safety disclosures, signing-key custody, Play Console requirements, and upgrade paths. Increment the Android version code for every Play release and test upgrades against retained user data.\n\n## Release status
 
 This is an active development branch, not a production release. CI build and role-based acceptance tests must pass before deployment. See [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md) for owner bootstrap and [docs/ACCEPTANCE_TESTS.md](docs/ACCEPTANCE_TESTS.md) for the role-based test plan.
