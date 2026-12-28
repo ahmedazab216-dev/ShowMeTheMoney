@@ -97,9 +97,21 @@ Deno.serve(async (req: Request) => {
   for (const source of sources || []) {
     try {
       if (source.source_type !== "rss") throw new Error("Discovery method RSS requires source type RSS.");
-      const feedUrl = safeFeedUrl(source.source_url);
-      const response = await fetch(feedUrl, { headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml" }, redirect: "manual", signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw new Error("Feed returned HTTP " + response.status);
+      let currentUrl = safeFeedUrl(source.source_url);
+      let response: Response | null = null;
+      for (let hop = 0; hop < 4; hop++) {
+        response = await fetch(currentUrl, { headers: { "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml" }, redirect: "manual", signal: AbortSignal.timeout(12000) });
+        if (response.status >= 300 && response.status < 400) {
+          const location = response.headers.get("location");
+          if (!location) throw new Error("Feed redirect did not provide a Location header.");
+          currentUrl = safeFeedUrl(new URL(location, currentUrl).toString());
+          continue;
+        }
+        break;
+      }
+      if (!response || !response.ok) throw new Error("Feed returned HTTP " + (response?.status ?? "no response"));
+      const declaredLength = Number(response.headers.get("content-length") || 0);
+      if (declaredLength > 2_000_000) throw new Error("Feed exceeds 2 MB safety limit.");
       const xml = await response.text();
       if (xml.length > 2_000_000) throw new Error("Feed exceeds 2 MB safety limit.");
       const entries = extractEntries(xml);
@@ -113,7 +125,7 @@ Deno.serve(async (req: Request) => {
         const { error: insertError } = await supabase.from("sourcing_opportunities").insert({
           title: item.title.slice(0, 500),
           description: item.description || null,
-          opportunity_type: "other",
+          opportunity_type: source.source_type === "auction" ? "auction" : source.source_type === "liquidation" ? "liquidation" : "other",
           source_name: source.source_name,
           source_url: item.link.slice(0, 2000),
           source_reference: reference,
