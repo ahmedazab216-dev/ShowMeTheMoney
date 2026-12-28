@@ -4,6 +4,13 @@ on:
     branches: [main, feature/trade-crm-v1-workspace]
   push:
     branches: [main, feature/trade-crm-v1-workspace, feature/global-opportunity-engine-v1.1]
+  workflow_dispatch:
+    inputs:
+      publish_to_play:
+        description: Upload the signed AAB to the Google Play internal testing track
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -40,9 +47,56 @@ jobs:
         run: npm run build
       - name: Generate native Android project
         run: npx cap add android
+      - name: Set unique Play version code
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = s.replace("versionCode 1", "versionCode " + os.environ["BUILD_NUMBER"], 1)
+          p.write_text(s)
+          PY
+      - name: Prepare optional upload signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/show-me-the-money-upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/show-me-the-money-upload.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_SIGNING_ENABLED=true" >> "$GITHUB_ENV"
+          else
+            echo "ANDROID_SIGNING_ENABLED=false" >> "$GITHUB_ENV"
+          fi
+      - name: Configure release signing
+        if: env.ANDROID_SIGNING_ENABLED == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cat >> android/app/build.gradle <<'EOF'
+          android {
+            signingConfigs {
+              release {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+            }
+            buildTypes {
+              release {
+                signingConfig signingConfigs.release
+              }
+            }
+          }
+          EOF
       - name: Sync Capacitor
         run: npx cap sync android
-      - name: Build debug APK and unsigned release AAB
+      - name: Build debug APK and release AAB
         run: cd android && ./gradlew assembleDebug bundleRelease
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
@@ -53,3 +107,12 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
+      - name: Upload signed AAB to Google Play internal testing
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_to_play == true }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.automanbey.showmethemoney
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          tracks: internal
+          status: draft
