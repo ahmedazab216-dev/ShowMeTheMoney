@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-discovery-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -47,12 +47,45 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "POST required" }), { status: 405, headers: { ...cors, "Content-Type": "application/json" } });
   const auth = req.headers.get("Authorization") || "";
-  if (!auth.startsWith("Bearer ")) return new Response(JSON.stringify({ error: "Sign-in required" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
   const url = Deno.env.get("SUPABASE_URL")!;
-  const key = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const supabase = createClient(url, key, { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return new Response(JSON.stringify({ error: "Valid user session required" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  let supabase: ReturnType<typeof createClient>;
+  let userId: string | null = null;
+  if (auth.startsWith("Bearer ")) {
+    const userClient = createClient(url, anonKey, { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: userData } = await userClient.auth.getUser();
+    if (userData.user) {
+      supabase = userClient;
+      userId = userData.user.id;
+    } else {
+      supabase = userClient;
+    }
+  } else {
+    supabase = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  }
+
+  const expectedCronSecret = Deno.env.get("DISCOVERY_CRON_SECRET") || "";
+  const suppliedCronSecret = req.headers.get("x-discovery-secret") || "";
+  let isCron = false;
+  if (!userId && expectedCronSecret && suppliedCronSecret) {
+    const enc = new TextEncoder();
+    const [a,b] = await Promise.all([
+      crypto.subtle.digest("SHA-256", enc.encode(expectedCronSecret)),
+      crypto.subtle.digest("SHA-256", enc.encode(suppliedCronSecret))
+    ]);
+    const aa = new Uint8Array(a), bb = new Uint8Array(b);
+    let diff = 0;
+    for (let i=0;i<aa.length;i++) diff |= aa[i] ^ bb[i];
+    isCron = diff === 0;
+  }
+  if (!userId && !isCron) {
+    return new Response(JSON.stringify({ error: "A valid team session or discovery scheduler secret is required" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+  if (isCron) {
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return new Response(JSON.stringify({ error: "Service role is not configured for scheduled discovery" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+    supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  }
 
   const { data: sources, error: sourceError } = await supabase.from("discovery_sources")
     .select("id,source_name,source_url,source_type,discovery_method,enabled")
@@ -87,7 +120,7 @@ Deno.serve(async (req: Request) => {
           discovery_source_id: source.id,
           verification_status: "unverified",
           opportunity_status: "discovered",
-          created_by: userData.user.id
+          created_by: userId
         });
         if (insertError) throw insertError;
         inserted++;
