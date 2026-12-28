@@ -51,3 +51,13 @@ Do not promote to closed/open testing or production until:
 - Match-to-deal conversion and commission evidence are tested end-to-end.
 - Privacy policy and Data safety disclosures accurately reflect deployed behavior.
 - The upload key is backed up by the owner.
+
+## Daily discovery activation
+
+The repository workflow is scheduled daily at 04:17 UTC (07:17 Tanzania time). To activate its scheduled RSS run, use one strong random secret value and configure it in both places:
+
+- Supabase Dashboard → Edge Functions → Secrets: `DISCOVERY_CRON_SECRET`.
+- GitHub repository → Settings → Secrets and variables → Actions: `DISCOVERY_CRON_SECRET`.
+- Add the project's anon API key as GitHub Actions secret `SUPABASE_ANON_KEY`.
+
+The Edge Function validates the shared secret before using the service-role key for this server-side scheduled job. Browser requests continue to require a valid signed-in team session. Never place the service-role key in GitHub workflow files or the browser.
