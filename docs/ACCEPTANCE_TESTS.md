@@ -40,7 +40,39 @@ Run these checks in a non-production test workspace after the first owner accoun
 - [ ] Confirm shared-keyword matches appear and that no-match items are explained.
 - [ ] Treat the displayed percentage as a keyword-overlap hint only, not a verified match or supplier certification.
 
-## Global opportunity intake and matching\n\n- [ ] Create an opportunity with source name, URL/reference, type, product category, origin, quantity, unit, condition, currency and price.\n- [ ] Link an opportunity to an existing supplier and confirm supplier details remain in the supplier register.\n- [ ] Record expiry and verification status; confirm the opportunity is not treated as verified by default.\n- [ ] Attach evidence URLs and verification notes; confirm evidence does not automatically change verification status.\n- [ ] Create an RFQ and RFQ line item, then create a match suggestion linked to the opportunity and request.\n- [ ] Review/decline/convert match suggestions and preserve the decision history.\n- [ ] Confirm match scores are labelled as discovery hints and do not assert ownership, stock availability or supplier legitimacy.\n- [ ] Confirm opportunity deletion is owner/admin-only and RLS blocks inactive/non-team users.\n- [ ] Confirm expiry and status indexes support common pipeline views.\n\n## Commission safeguards
+## Global opportunity intake and matching
+
+- [ ] Create an opportunity with source name, URL/reference, type, product category, origin, quantity, unit, condition, currency and price.
+- [ ] Link an opportunity to an existing supplier and confirm supplier details remain in the supplier register.
+- [ ] Record expiry and verification status; confirm the opportunity is not treated as verified by default.
+- [ ] Add an RSS source using HTTPS, run discovery, and verify duplicate feed entries are not re-imported.
+- [ ] Confirm non-HTTPS and local/private feed hosts are rejected.
+- [ ] Create an RFQ and RFQ line item, then run the opportunity-to-RFQ matching RPC.
+- [ ] Verify score reasons cover keyword overlap, category, brand, destination, quantity, unit and same-currency price.
+- [ ] Confirm the confidence label is separate from supplier verification status.
+- [ ] Review, introduce, decline and convert match suggestions; verify reviewed decisions are not overwritten by recalculation.
+- [ ] Create a negotiation deal from a matched opportunity and confirm opportunity, RFQ, buyer and supplier links.
+- [ ] Confirm opportunity deletion is owner/admin-only and RLS blocks inactive/non-team users.
+- [ ] Confirm expiry and status indexes support common pipeline views.
+
+## Supplier and opportunity verification
+
+- [ ] A supplier cannot be marked verified without business registration and identity evidence URLs.
+- [ ] An opportunity cannot be marked verified without ownership proof, availability proof and both confirmation dates.
+- [ ] Every verification status save writes an event record with actor, timestamp, evidence and notes.
+- [ ] Record identity, stock availability, ownership, price confirmation, rejection and recheck outcomes.
+- [ ] Confirm a match score never upgrades supplier or opportunity verification status.
+- [ ] Recheck expired or stale evidence before negotiation or reservation.
+
+## Daily discovery scheduler
+
+- [ ] Configure the same random scheduler secret in Supabase Edge Function secrets and GitHub Actions secrets.
+- [ ] Confirm the scheduled workflow runs daily at 07:17 Tanzania time.
+- [ ] Confirm an unauthenticated request without the scheduler secret is rejected.
+- [ ] Confirm imported records are unverified and require human review.
+- [ ] Confirm a feed failure is recorded against the source and does not stop other feeds.
+
+## Commission safeguards
 
 - [ ] Save a commission agreement with a valid percentage or fixed amount.
 - [ ] Confirm the database blocks a due/paid commission if the terms are missing.
