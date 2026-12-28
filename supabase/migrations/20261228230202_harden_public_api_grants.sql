@@ -3,10 +3,25 @@
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon;
 REVOKE TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM authenticated;
 
--- These are trigger-only functions. Their triggers continue to invoke them;
--- clients must not be able to call them as RPC functions.
-REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.set_sourcing_opportunities_updated_at() FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.enforce_supplier_verification_evidence() FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.enforce_opportunity_verification_evidence() FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.log_verification_status_change() FROM PUBLIC, anon, authenticated, service_role;
+-- Some trigger functions are introduced by later migrations. Revoke only
+-- functions that already exist so a clean local migration replay is valid.
+DO $$
+DECLARE
+  v_signature text;
+BEGIN
+  FOREACH v_signature IN ARRAY ARRAY[
+    'public.set_updated_at()',
+    'public.set_sourcing_opportunities_updated_at()',
+    'public.enforce_supplier_verification_evidence()',
+    'public.enforce_opportunity_verification_evidence()',
+    'public.log_verification_status_change()'
+  ] LOOP
+    IF to_regprocedure(v_signature) IS NOT NULL THEN
+      EXECUTE format(
+        'REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role',
+        v_signature
+      );
+    END IF;
+  END LOOP;
+END
+$$;
