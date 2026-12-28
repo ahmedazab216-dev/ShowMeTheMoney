@@ -40,7 +40,7 @@ Run these checks in a non-production test workspace after the first owner accoun
 - [ ] Confirm shared-keyword matches appear and that no-match items are explained.
 - [ ] Treat the displayed percentage as a keyword-overlap hint only, not a verified match or supplier certification.
 
-## Commission safeguards
+## Global opportunity intake and matching\n\n- [ ] Create an opportunity with source name, URL/reference, type, product category, origin, quantity, unit, condition, currency and price.\n- [ ] Link an opportunity to an existing supplier and confirm supplier details remain in the supplier register.\n- [ ] Record expiry and verification status; confirm the opportunity is not treated as verified by default.\n- [ ] Attach evidence URLs and verification notes; confirm evidence does not automatically change verification status.\n- [ ] Create an RFQ and RFQ line item, then create a match suggestion linked to the opportunity and request.\n- [ ] Review/decline/convert match suggestions and preserve the decision history.\n- [ ] Confirm match scores are labelled as discovery hints and do not assert ownership, stock availability or supplier legitimacy.\n- [ ] Confirm opportunity deletion is owner/admin-only and RLS blocks inactive/non-team users.\n- [ ] Confirm expiry and status indexes support common pipeline views.\n\n## Commission safeguards
 
 - [ ] Save a commission agreement with a valid percentage or fixed amount.
 - [ ] Confirm the database blocks a due/paid commission if the terms are missing.
