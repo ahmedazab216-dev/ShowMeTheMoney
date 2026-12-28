@@ -55,4 +55,4 @@ The web workspace is the primary application. Android packaging will use Capacit
 
 ## Release status
 
-This is an active development branch, not a production release. CI and authenticated role-based acceptance tests must pass before deployment. See [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md) and [docs/ACCEPTANCE_TESTS.md](docs/ACCEPTANCE_TESTS.md).
+This is an active development branch, not a production release. CI and authenticated role-based acceptance tests must pass before deployment. See [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md), [docs/DISCOVERY_SETUP.md](docs/DISCOVERY_SETUP.md), [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md) and [docs/ACCEPTANCE_TESTS.md](docs/ACCEPTANCE_TESTS.md).
