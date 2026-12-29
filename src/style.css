@@ -34,3 +34,5 @@ select,.form-grid select{border:1px solid #dfe7e1;border-radius:8px;padding:11px
 .match-result small{font-size:10px;color:#8b988f}
 .match-score{font-size:16px;font-weight:800;color:#946f18;text-align:right;white-space:nowrap}
 .match-score small{display:block;font-size:9px;font-weight:600}
+
+.cost-preview{margin:16px 0;padding:14px 16px;border:1px solid #dce8dd;border-radius:12px;background:#f5f9f5;color:#26372d}.cost-preview>div{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0;font-size:13px;font-weight:700}.cost-preview small{display:block;color:#65776a;font-size:11px;line-height:1.5}
