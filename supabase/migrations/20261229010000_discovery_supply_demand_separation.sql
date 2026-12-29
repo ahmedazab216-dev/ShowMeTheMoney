@@ -36,8 +36,12 @@ create index if not exists discovery_demand_signals_status_idx
   on public.discovery_demand_signals(signal_status, created_at desc);
 
 alter table public.discovery_demand_signals enable row level security;
-revoke all on public.discovery_demand_signals from anon, authenticated;
-grant select, insert, update on public.discovery_demand_signals to service_role;
+revoke all on public.discovery_demand_signals from anon;
+grant select, insert, update on public.discovery_demand_signals to authenticated, service_role;
+create policy team_manage_discovery_demand_signals on public.discovery_demand_signals
+  for all to authenticated
+  using (private.is_team_member())
+  with check (private.is_team_member());
 
 -- Draft RFQs are not buyer demand ready for matching. Only active pipeline stages qualify.
 create or replace function public.refresh_opportunity_matches(p_opportunity_id uuid default null)
