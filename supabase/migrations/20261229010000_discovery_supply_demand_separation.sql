@@ -32,6 +32,10 @@ create table if not exists public.discovery_demand_signals (
   unique (discovery_source_id, source_reference)
 );
 
+create unique index if not exists sourcing_opportunities_discovery_dedup_uidx
+  on public.sourcing_opportunities(discovery_source_id, source_reference)
+  where discovery_source_id is not null and source_reference is not null;
+
 create index if not exists discovery_demand_signals_status_idx
   on public.discovery_demand_signals(signal_status, created_at desc);
 
