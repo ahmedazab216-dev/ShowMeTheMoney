@@ -53,3 +53,6 @@ select,.form-grid select{border:1px solid #dfe7e1;border-radius:8px;padding:11px
 .form-grid label.wide{grid-column:1/-1}
 .form-grid select{width:100%;border:1px solid #dfe5df;border-radius:8px;padding:10px;background:#fff;font:inherit}
 @media(max-width:800px){.community-grid{grid-template-columns:1fr}}
+
+.org-switch{max-width:220px;border:1px solid #dfe7e1;border-radius:9px;background:#fff;color:#31463a;padding:9px 12px;font-size:12px;font-weight:600}
+@media(max-width:800px){.org-switch{max-width:150px}}
