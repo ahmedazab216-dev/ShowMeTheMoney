@@ -1,6 +1,18 @@
-# Show Me The Money — Trade CRM
+# AUTOMAN WORLD TO WORLD — Global Business Platform
 
-React + Vite workspace for buyer/supplier management, RFQs, deals, commissions and tasks. Uses the dedicated Supabase project `vjzjhvvuyxfgrwbmhdwe` with a publishable key only.
+A worldwide business research and trade-intermediation workspace for buyers, RFQs, suppliers, manufacturers, commission agencies, sourcing opportunities, deals, communications, partnerships and community programmes. Tanzania is the company's operating base, not a geographic limit on the platform.
+
+## First-release workspaces
+- Buyer research, buyer profiles, RFQs and request line items.
+- Supplier, factory and manufacturer profiles, verification evidence and supplier quotes.
+- Global stock, surplus, clearance, liquidation, auction and urgent buyer opportunities.
+- Deals, written commission terms, commissions, interactions and follow-up tasks.
+- Global Partnerships: platform/company applications, outbound messages, inbound replies, application status and follow-up history.
+- East Africa community programmes: Qurbani, Aqiqah, livestock, water wells, mosques and community facilities.
+- Centralized discovery sources and demand signals with source links and review status to support deduplication and audit history.
+
+## Technology
+React + Vite frontend with Supabase authentication and PostgreSQL. The browser uses only the Supabase publishable/anon key.
 
 ## Setup
 1. Install Node.js 20+.
@@ -9,4 +21,11 @@ React + Vite workspace for buyer/supplier management, RFQs, deals, commissions a
 4. Run `npm install`, then `npm run dev`.
 5. Run `npm run build` before deployment.
 
-Initial frontend integration; not yet a verified production release. Detailed screens for quote items and interactions remain on the next iteration.
+## Operational boundaries
+- The platform records outreach and message history. Automatic sending/inbox monitoring requires the relevant external account connector and permissions.
+- Discovery scores are hints, not proof of supplier identity, stock ownership, availability or buyer intent.
+- AUTOMAN's brokerage model prioritizes written commission terms and buyer/supplier introductions without assuming inventory ownership or funding obligations.
+- Community programme coordination is a dedicated service area; it does not constrain the geographic scope of the commercial platform.
+
+## Release status
+This is an in-development release candidate. Frontend build, authenticated role tests, security review and production release verification are required before launch.
