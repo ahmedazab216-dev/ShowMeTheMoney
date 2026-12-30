@@ -352,6 +352,19 @@ create table if not exists public.tasks (
 
 alter table public.deals add column if not exists quote_id uuid references public.supplier_quotes(id) on delete set null;
 
+create unique index if not exists supplier_quotes_rfq_id_supplier_id_quote_reference_key
+  on public.supplier_quotes(rfq_id,supplier_id,quote_reference);
+
+-- Numbered RFQs and deals need database-generated identifiers on fresh installations too.
+create sequence if not exists public.rfq_number_seq;
+create sequence if not exists public.deal_number_seq;
+select setval('public.rfq_number_seq',greatest(coalesce((select max(rfq_number)+1 from public.rfqs),1),1),false);
+select setval('public.deal_number_seq',greatest(coalesce((select max(deal_number)+1 from public.deals),1),1),false);
+alter table public.rfqs alter column rfq_number set default nextval('public.rfq_number_seq');
+alter table public.deals alter column deal_number set default nextval('public.deal_number_seq');
+grant usage,select on sequence public.rfq_number_seq to authenticated;
+grant usage,select on sequence public.deal_number_seq to authenticated;
+
 create index if not exists supplier_quotes_rfq_idx on public.supplier_quotes(rfq_id);
 create index if not exists supplier_quotes_supplier_idx on public.supplier_quotes(supplier_id);
 create index if not exists quote_items_quote_idx on public.quote_items(quote_id);
