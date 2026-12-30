@@ -46,6 +46,22 @@ from public.organizations o where o.slug='second-ci-tenant'
 on conflict (organization_id,user_id) do update
 set role=excluded.role,status='active',is_default=true;
 
+update public.profiles p
+set active_organization_id=o.id
+from public.organizations o
+where o.slug='aytoman-global'
+  and p.id in (
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000004'
+  );
+update public.profiles p
+set active_organization_id=o.id
+from public.organizations o
+where o.slug='second-ci-tenant'
+  and p.id='10000000-0000-4000-8000-000000000005';
+
 insert into public.sourcing_opportunities (id, title, created_by, organization_id)
 values
  ('20000000-0000-4000-8000-000000000001','CI role-matrix seed','10000000-0000-4000-8000-000000000001',
