@@ -40,7 +40,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if new.created_by is not null then
     insert into public.organization_memberships
@@ -61,7 +61,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists organizations_bootstrap_owner on public.organizations;
 create trigger organizations_bootstrap_owner
@@ -95,7 +95,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if new.status='active' then
     update public.profiles
@@ -105,7 +105,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists organization_membership_set_active_org on public.organization_memberships;
 create trigger organization_membership_set_active_org
