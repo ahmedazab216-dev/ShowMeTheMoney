@@ -1,4 +1,4 @@
-name: Build Show Me The Money
+name: Build Aytoman Global
 on:
   push:
     branches: [main]
@@ -13,10 +13,14 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: npm run build
+      - name: Build web application with Supabase client configuration
+        env:
+          VITE_SUPABASE_URL: https://vjzjhvvuyxfgrwbmhdwe.supabase.co
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqempodnZ1eXhmZ3J3Ym1oZHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNzYxMzksImV4cCI6MjExMzk1MjEzOX0.KU5aR0HssW2Zf62589ZRtz4yi3kVv72TX_e-KnZples
+        run: npm run build
       - uses: actions/upload-artifact@v4
         with:
-          name: show-me-the-money-web-build
+          name: aytoman-global-web-build
           path: dist/
           if-no-files-found: error
           retention-days: 14
