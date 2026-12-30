@@ -158,7 +158,7 @@ begin
   if exists (select 1 from public.sourcing_opportunities where title='CI role-matrix seed') then
     raise exception 'TEST FAILURE: second organization owner can read Aytoman Global data';
   end if;
-end $;
+end $$;
 
 -- Inactive profile: no team read and no writes.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
