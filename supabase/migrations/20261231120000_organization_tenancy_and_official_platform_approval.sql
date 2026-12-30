@@ -57,6 +57,29 @@ where active_organization_id is null and is_active;
 create index if not exists profiles_active_organization_id_idx
   on public.profiles(active_organization_id);
 
+create or replace function private.set_new_member_active_organization()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if new.status='active' then
+    update public.profiles
+       set active_organization_id=new.organization_id,updated_at=now()
+     where id=new.user_id
+       and (active_organization_id is null or new.is_default);
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists organization_membership_set_active_org on public.organization_memberships;
+create trigger organization_membership_set_active_org
+after insert or update of status,is_default,organization_id
+on public.organization_memberships
+for each row execute function private.set_new_member_active_organization();
+
 create or replace function private.current_organization_id()
 returns uuid
 language sql
