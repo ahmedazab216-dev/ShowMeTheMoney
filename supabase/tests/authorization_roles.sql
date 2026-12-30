@@ -76,7 +76,7 @@ values ('40000000-0000-4000-8000-000000000002','Second tenant platform',
 -- Owner: team read, write, and delete.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-do $
+do $$
 declare v_rows integer; v_partnership_id uuid;
 begin
   if (select count(*) from public.sourcing_opportunities) <> 1 then
@@ -149,7 +149,7 @@ end $$;
 
 -- A second organization's owner sees only that organization's data.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
-do $
+do $$
 begin
   if (select count(*) from public.sourcing_opportunities) <> 1
      or not exists (select 1 from public.sourcing_opportunities where title='CI second-tenant seed') then
