@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Build web application
+        env:
+          VITE_SUPABASE_URL: https://vjzjhvvuyxfgrwbmhdwe.supabase.co
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqempodnZ1eXhmZ3J3Ym1oZHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNzYxMzksImV4cCI6MjExMzk1MjEzOX0.KU5aR0HssW2Zf62589ZRtz4yi3kVv72TX_e-KnZples
         run: npm run build
   android:
     name: Android APK and AAB build
@@ -61,6 +64,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Build web bundle
+        env:
+          VITE_SUPABASE_URL: https://vjzjhvvuyxfgrwbmhdwe.supabase.co
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqempodnZ1eXhmZ3J3Ym1oZHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNzYxMzksImV4cCI6MjExMzk1MjEzOX0.KU5aR0HssW2Zf62589ZRtz4yi3kVv72TX_e-KnZples
         run: npm run build
       - name: Generate native Android project
         run: npx cap add android
@@ -175,7 +181,7 @@ jobs:
           node-version: 24
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.67.1
       - name: Start disposable local Supabase stack
         run: supabase start
       - name: Bootstrap disposable baseline schema
