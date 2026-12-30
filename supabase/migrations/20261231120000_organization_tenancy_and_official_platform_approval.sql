@@ -243,6 +243,7 @@ declare
   i integer;
   v_fk uuid;
   v_parent_org uuid;
+  v_rows integer;
 begin
   if new.organization_id is null then
     raise exception 'organization_id is required';
@@ -254,7 +255,8 @@ begin
     if v_fk is not null then
       execute format('select organization_id from public.%I where id=$1', tg_argv[i+1])
         into v_parent_org using v_fk;
-      if not found then
+      get diagnostics v_rows = row_count;
+      if v_rows = 0 then
         raise exception 'Referenced % record is unavailable in this organization', tg_argv[i+1]
           using errcode='23503';
       end if;
