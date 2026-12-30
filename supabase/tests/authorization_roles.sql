@@ -93,6 +93,26 @@ begin
     null;
   end;
   insert into public.sourcing_opportunities (title) values ('CI owner insert');
+
+  -- An application record cannot claim an official API connection without written approval evidence.
+  insert into public.global_partnerships (platform_name)
+  values ('CI official integration guard') returning id into v_rows;
+  begin
+    update public.global_partnerships
+       set integration_status='connected',integration_method='official_api'
+     where platform_name='CI official integration guard';
+    raise exception 'TEST FAILURE: official connection accepted without approval evidence';
+  exception when raise_exception then
+    if sqlerrm like 'TEST FAILURE:%' then raise; end if;
+    if sqlerrm not like '%requires documented approval evidence%' then raise; end if;
+  end;
+  update public.global_partnerships
+     set integration_status='connected',
+         integration_approval_reference='https://evidence.example.invalid/official-approval',
+         integration_approved_at=now(),
+         integration_method='official_api'
+   where platform_name='CI official integration guard';
+
   delete from public.sourcing_opportunities where id='20000000-0000-4000-8000-000000000001';
   get diagnostics v_rows = row_count;
   if v_rows <> 1 then raise exception 'TEST FAILURE: owner could not delete opportunity'; end if;
