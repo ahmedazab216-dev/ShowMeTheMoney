@@ -123,7 +123,7 @@ begin
   delete from public.sourcing_opportunities where id='20000000-0000-4000-8000-000000000001';
   get diagnostics v_rows = row_count;
   if v_rows <> 1 then raise exception 'TEST FAILURE: owner could not delete opportunity'; end if;
-end $;
+end $$;
 
 -- Switching to a second organization changes the RLS scope and applies that organization's role.
 select public.set_active_organization((select id from public.organizations where slug='second-ci-tenant'));
@@ -140,7 +140,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 select public.set_active_organization((select id from public.organizations where slug='aytoman-global'));
 
 -- Staff: read/write, but cannot delete.
@@ -187,7 +187,7 @@ begin
   if exists (select 1 from public.sourcing_opportunities where title='CI role-matrix seed') then
     raise exception 'TEST FAILURE: second organization owner can read Aytoman Global data';
   end if;
-end $;
+end $$;
 
 -- Inactive profile: no team read and no writes.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
