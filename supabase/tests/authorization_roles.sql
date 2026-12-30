@@ -93,17 +93,20 @@ begin
     raise exception 'TEST FAILURE: owner can read another organization opportunity';
   end if;
   begin
-    insert into public.global_partnership_messages (partnership_id,direction,message_body)
-    values ('40000000-0000-4000-8000-000000000002','outbound','Cross-tenant message must fail');
+    insert into public.global_partnership_messages (partnership_id,organization_id,direction,message_body)
+    values ('40000000-0000-4000-8000-000000000002',
+            (select id from public.organizations where slug='aytoman-global'),
+            'outbound','Cross-tenant message must fail');
     raise exception 'TEST FAILURE: cross-organization message reference unexpectedly succeeded';
   exception when check_violation then
     null;
   end;
-  insert into public.sourcing_opportunities (title) values ('CI owner insert');
+  insert into public.sourcing_opportunities (title,organization_id)
+  values ('CI owner insert',(select active_organization_id from public.profiles where id='10000000-0000-4000-8000-000000000001'));
 
   -- An application record cannot claim an official API connection without written approval evidence.
-  insert into public.global_partnerships (platform_name)
-  values ('CI official integration guard') returning id into v_partnership_id;
+  insert into public.global_partnerships (platform_name,organization_id)
+  values ('CI official integration guard',(select active_organization_id from public.profiles where id='10000000-0000-4000-8000-000000000001')) returning id into v_partnership_id;
   begin
     update public.global_partnerships
        set integration_status='connected',integration_method='official_api'
@@ -135,7 +138,8 @@ begin
     raise exception 'TEST FAILURE: active organization switch did not scope records to the selected organization';
   end if;
   begin
-    insert into public.sourcing_opportunities (title) values ('CI cross-org viewer insert');
+    insert into public.sourcing_opportunities (title,organization_id)
+    values ('CI cross-org viewer insert',(select id from public.organizations where slug='second-ci-tenant'));
     raise exception 'TEST FAILURE: viewer membership in selected organization could write';
   exception when insufficient_privilege then
     null;
@@ -148,7 +152,8 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 do $$
 declare v_rows integer;
 begin
-  insert into public.sourcing_opportunities (title) values ('CI staff insert');
+  insert into public.sourcing_opportunities (title,organization_id)
+  values ('CI staff insert',(select active_organization_id from public.profiles where id='10000000-0000-4000-8000-000000000002'));
   update public.sourcing_opportunities set title='CI staff update' where title='CI staff insert';
   get diagnostics v_rows = row_count;
   if v_rows <> 1 then raise exception 'TEST FAILURE: staff could not update an opportunity'; end if;
@@ -165,7 +170,8 @@ begin
     raise exception 'TEST FAILURE: active viewer cannot read team opportunity';
   end if;
   begin
-    insert into public.sourcing_opportunities (title) values ('CI forbidden viewer insert');
+    insert into public.sourcing_opportunities (title,organization_id)
+    values ('CI forbidden viewer insert',(select active_organization_id from public.profiles where id='10000000-0000-4000-8000-000000000003'));
     raise exception 'TEST FAILURE: viewer insert unexpectedly succeeded';
   exception when insufficient_privilege then
     null;
@@ -197,7 +203,8 @@ begin
     raise exception 'TEST FAILURE: inactive profile can read team opportunities';
   end if;
   begin
-    insert into public.sourcing_opportunities (title) values ('CI forbidden inactive insert');
+    insert into public.sourcing_opportunities (title,organization_id)
+    values ('CI forbidden inactive insert',(select active_organization_id from public.profiles where id='10000000-0000-4000-8000-000000000004'));
     raise exception 'TEST FAILURE: inactive profile insert unexpectedly succeeded';
   exception when insufficient_privilege then
     null;
