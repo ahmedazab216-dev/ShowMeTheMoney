@@ -76,8 +76,8 @@ values ('40000000-0000-4000-8000-000000000002','Second tenant platform',
 -- Owner: team read, write, and delete.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-do $$
-declare v_rows integer;
+do $
+declare v_rows integer; v_partnership_id uuid;
 begin
   if (select count(*) from public.sourcing_opportunities) <> 1 then
     raise exception 'TEST FAILURE: owner can see records outside their organization or cannot read own data';
@@ -96,7 +96,7 @@ begin
 
   -- An application record cannot claim an official API connection without written approval evidence.
   insert into public.global_partnerships (platform_name)
-  values ('CI official integration guard') returning id into v_rows;
+  values ('CI official integration guard') returning id into v_partnership_id;
   begin
     update public.global_partnerships
        set integration_status='connected',integration_method='official_api'
