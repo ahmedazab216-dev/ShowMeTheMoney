@@ -72,6 +72,40 @@ Run these checks in a non-production test workspace after the first owner accoun
 - [ ] Confirm imported records are unverified and require human review.
 - [ ] Confirm a feed failure is recorded against the source and does not stop other feeds.
 
+## Multi-organization tenancy and isolation
+
+- [ ] Create two organizations with separate owners and active memberships.
+- [ ] Confirm each owner sees only records belonging to the active organization.
+- [ ] Confirm switching organizations updates the active organization and reloads all dashboard counts, tables, matches and follow-ups.
+- [ ] Confirm viewers can read their active organization's records but cannot create, edit or delete.
+- [ ] Confirm staff can create and edit but cannot delete.
+- [ ] Confirm organization owners/admins can manage memberships only inside their active organization.
+- [ ] Confirm a user with memberships in multiple organizations can switch without combining their records.
+- [ ] Confirm a user without an active membership cannot enter the workspace.
+- [ ] Confirm suspended organizations and memberships cannot be selected or accessed.
+- [ ] Confirm inserts receive the active organization ID by database default.
+- [ ] Confirm cross-organization foreign-key references are rejected.
+- [ ] Confirm records cannot be moved between organizations by editing organization_id.
+- [ ] Confirm profile details are visible only to the user and members of the same organization.
+- [ ] Confirm organization membership changes do not allow users to self-assign owner/admin roles.
+
+## Global geography and currencies
+
+- [ ] Create buyers and suppliers in multiple regions without any preselected country.
+- [ ] Create RFQs with destinations on different continents.
+- [ ] Confirm country fields accept all country names or ISO 3166-1 codes.
+- [ ] Confirm currency fields accept three-letter ISO 4217 codes beyond the initial Tanzania/East Africa set.
+- [ ] Confirm existing historic Tanzania/China records remain unchanged while new records have no regional default.
+
+## Official platform integration approval
+
+- [ ] Register a platform or institution without implying partnership or API access.
+- [ ] Confirm application approval and official technical integration status are separate fields.
+- [ ] Confirm the database rejects `approved`, `credentials_pending` or `connected` integration states without an approval reference and approval date.
+- [ ] Confirm `connected` additionally requires a documented integration method.
+- [ ] Confirm outreach messages and replies do not automatically mark a platform as integrated.
+- [ ] Record the approval reference, date, verification actor and method before activating any connector.
+
 ## Commission safeguards
 
 - [ ] Save a commission agreement with a valid percentage or fixed amount.
@@ -94,6 +128,6 @@ Run these checks in a non-production test workspace after the first owner accoun
 Do not call the application production-ready until:
 1. The latest GitHub Actions build passes.
 2. Owner, staff, and viewer acceptance checks pass against a test dataset.
-3. RLS and commission trigger behavior are verified with real authenticated test accounts.
+3. RLS, organization isolation, cross-organization references, and commission trigger behavior are verified with real authenticated test accounts.
 4. Mobile and desktop layouts are checked in a real browser.
 5. Backup/restore and operational ownership are documented.
