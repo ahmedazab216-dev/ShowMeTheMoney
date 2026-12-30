@@ -94,7 +94,7 @@ as $$
       and o.status='active'
       and exists (select 1 from public.profiles p where p.id=m.user_id and p.is_active and p.active_organization_id=p_organization_id)
   );
-$;
+$$;
 
 create or replace function private.can_view_organization(p_organization_id uuid)
 returns boolean
@@ -102,7 +102,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.organization_memberships m
     join public.organizations o on o.id=m.organization_id
@@ -111,7 +111,7 @@ as $
       and m.status='active'
       and o.status='active'
   );
-$;
+$$;
 
 create or replace function private.has_org_write_access(p_organization_id uuid)
 returns boolean
@@ -168,14 +168,14 @@ create or replace function private.prevent_organization_transfer()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if old.organization_id is distinct from new.organization_id then
     raise exception 'Moving a record between organizations is not permitted; use an audited transfer workflow';
   end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function private.enforce_same_organization_references()
 returns trigger
@@ -269,7 +269,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if not private.can_view_organization(p_organization_id) then
     raise exception 'You are not an active member of this organization';
@@ -279,7 +279,7 @@ begin
    where id=(select auth.uid()) and is_active;
   if not found then raise exception 'Active profile not found'; end if;
 end;
-$;
+$$;
 grant execute on function public.set_active_organization(uuid) to authenticated;
 
 alter table public.organizations enable row level security;
