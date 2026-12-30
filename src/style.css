@@ -56,3 +56,10 @@ select,.form-grid select{border:1px solid #dfe7e1;border-radius:8px;padding:11px
 
 .org-switch{max-width:220px;border:1px solid #dfe7e1;border-radius:9px;background:#fff;color:#31463a;padding:9px 12px;font-size:12px;font-weight:600}
 @media(max-width:800px){.org-switch{max-width:150px}}
+
+
+/* Subtle 3D app-mark watermark behind the workspace */
+.login-wrap,.app-shell{position:relative;isolation:isolate;overflow:hidden}
+.login-wrap::before,.app-shell::before{content:'AG';position:absolute;z-index:0;pointer-events:none;right:-.08em;top:12%;font-family:Inter,system-ui,sans-serif;font-size:clamp(240px,42vw,560px);font-weight:950;line-height:1;letter-spacing:-.12em;color:transparent;-webkit-text-stroke:2px rgba(226,185,78,.12);text-shadow:1px 1px 0 rgba(255,255,255,.07),4px 4px 0 rgba(226,185,78,.08),8px 8px 18px rgba(0,0,0,.18);transform:perspective(900px) rotateY(-22deg) rotateX(9deg);filter:drop-shadow(18px 24px 18px rgba(0,0,0,.14))}
+.login-card,.sidebar,.main{position:relative;z-index:1}
+.brand-mark{box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(91,65,8,.16),0 7px 0 rgba(125,96,22,.24),0 12px 22px rgba(0,0,0,.2);transform:translateY(-2px);text-shadow:0 1px 0 rgba(255,255,255,.35)}
