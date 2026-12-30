@@ -1,13 +1,6 @@
--- Minimal disposable baseline matching the production tables required by v1.1 migrations.
+-- Minimal disposable baseline matching the pre-existing CRM tables required by v1.1 migrations.
 -- This fixture is used only by GitHub Actions; it is never deployed to Supabase production.
 create schema if not exists private;
-
-create or replace function private.is_team_member()
-returns boolean language sql stable as $$ select true $$;
-create or replace function private.has_write_access()
-returns boolean language sql stable as $$ select true $$;
-create or replace function private.is_owner_or_admin()
-returns boolean language sql stable as $$ select true $$;
 
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -18,6 +11,51 @@ create table public.profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Keep the disposable CI authorization helpers role-aware. The former
+-- "select true" stubs made every RLS policy pass and could not detect
+-- viewer/staff privilege regressions.
+create or replace function private.is_team_member()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.is_active
+  );
+$$;
+
+create or replace function private.has_write_access()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.is_active
+      and p.role in ('owner','admin','staff')
+  );
+$$;
+
+create or replace function private.is_owner_or_admin()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.is_active
+      and p.role in ('owner','admin')
+  );
+$$;
+
+grant usage on schema private to authenticated;
+grant execute on function private.is_team_member() to authenticated;
+grant execute on function private.has_write_access() to authenticated;
+grant execute on function private.is_owner_or_admin() to authenticated;
 
 create table public.buyers (
   id uuid primary key default gen_random_uuid(),
