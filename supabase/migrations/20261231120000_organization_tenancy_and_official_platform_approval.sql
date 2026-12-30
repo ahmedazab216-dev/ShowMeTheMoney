@@ -76,7 +76,7 @@ on conflict (slug) do nothing;
 -- Existing active team profiles become members of the initial organization.
 insert into public.organization_memberships
   (organization_id,user_id,role,status,is_default)
-select o.id,p.id,p.role,'active',true
+select o.id,p.id,case when p.role in ('owner','admin','staff','viewer') then p.role else 'viewer' end,'active',true
 from public.organizations o
 cross join public.profiles p
 where o.slug='aytoman-global' and p.is_active
