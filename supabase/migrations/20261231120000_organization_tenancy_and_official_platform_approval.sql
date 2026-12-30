@@ -1,0 +1,355 @@
+-- Aytoman Global: multi-organization tenancy, isolation and platform-approval controls.
+-- Existing records are preserved and assigned to the initial Aytoman Global organization.
+-- This migration must be validated in disposable CI before any production deployment.
+
+create table if not exists public.organizations (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slug text not null unique,
+  status text not null default 'active' check (status in ('active','suspended','closed')),
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.organization_memberships (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  role text not null check (role in ('owner','admin','staff','viewer')),
+  status text not null default 'active' check (status in ('invited','active','suspended','removed')),
+  is_default boolean not null default false,
+  invited_by uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (organization_id, user_id)
+);
+
+create unique index if not exists organization_memberships_one_default_per_user
+  on public.organization_memberships(user_id) where is_default and status='active';
+create index if not exists organization_memberships_user_status_idx
+  on public.organization_memberships(user_id,status);
+create index if not exists organization_memberships_org_role_idx
+  on public.organization_memberships(organization_id,role,status);
+
+insert into public.organizations (name,slug,created_by)
+select 'Aytoman Global','aytoman-global',
+       (select p.id from public.profiles p where p.role='owner' and p.is_active order by p.created_at limit 1)
+on conflict (slug) do nothing;
+
+-- Existing active team profiles become members of the initial organization.
+insert into public.organization_memberships
+  (organization_id,user_id,role,status,is_default)
+select o.id,p.id,p.role,'active',true
+from public.organizations o
+cross join public.profiles p
+where o.slug='aytoman-global' and p.is_active
+on conflict (organization_id,user_id) do update
+set role=excluded.role,status='active',is_default=true,updated_at=now();
+
+create or replace function private.current_organization_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (
+      select m.organization_id
+      from public.organization_memberships m
+      join public.organizations o on o.id=m.organization_id and o.status='active'
+      where m.user_id=(select auth.uid())
+        and m.status='active'
+        and m.is_default
+      order by m.created_at
+      limit 1
+    ),
+    (select o.id from public.organizations o where o.slug='aytoman-global' and o.status='active' limit 1)
+  );
+$$;
+
+create or replace function private.is_org_member(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.organization_memberships m
+    join public.organizations o on o.id=m.organization_id
+    where m.organization_id=p_organization_id
+      and m.user_id=(select auth.uid())
+      and m.status='active'
+      and o.status='active'
+  );
+$$;
+
+create or replace function private.has_org_write_access(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.organization_memberships m
+    join public.organizations o on o.id=m.organization_id
+    where m.organization_id=p_organization_id
+      and m.user_id=(select auth.uid())
+      and m.status='active'
+      and m.role in ('owner','admin','staff')
+      and o.status='active'
+  );
+$$;
+
+create or replace function private.is_org_owner_or_admin(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.organization_memberships m
+    join public.organizations o on o.id=m.organization_id
+    where m.organization_id=p_organization_id
+      and m.user_id=(select auth.uid())
+      and m.status='active'
+      and m.role in ('owner','admin')
+      and o.status='active'
+  );
+$$;
+
+create or replace function private.is_platform_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id=(select auth.uid()) and p.is_active and p.role='owner'
+  );
+$$;
+
+create or replace function private.enforce_same_organization_references()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  i integer;
+  v_fk uuid;
+  v_parent_org uuid;
+begin
+  if new.organization_id is null then
+    raise exception 'organization_id is required';
+  end if;
+
+  i := 0;
+  while i < tg_nargs loop
+    v_fk := nullif(to_jsonb(new)->>tg_argv[i], '')::uuid;
+    if v_fk is not null then
+      execute format('select organization_id from public.%I where id=$1', tg_argv[i+1])
+        into v_parent_org using v_fk;
+      if not found then
+        raise exception 'Referenced % record is unavailable in this organization', tg_argv[i+1]
+          using errcode='23503';
+      end if;
+      if v_parent_org is distinct from new.organization_id then
+        raise exception 'Cross-organization reference rejected for %', tg_argv[i]
+          using errcode='23514';
+      end if;
+    end if;
+    i := i + 2;
+  end loop;
+  return new;
+end;
+$$;
+
+grant usage on schema private to authenticated;
+grant execute on function private.current_organization_id() to authenticated;
+grant execute on function private.is_org_member(uuid) to authenticated;
+grant execute on function private.has_org_write_access(uuid) to authenticated;
+grant execute on function private.is_org_owner_or_admin(uuid) to authenticated;
+grant execute on function private.is_platform_owner() to authenticated;
+
+-- Tenant-owned business records. The existing rows are retained in the initial organization.
+do $$
+declare
+  v_table text;
+  v_org_id uuid;
+  v_policy record;
+  v_tables text[] := array[
+    'aqiqah_institution_messages','aqiqah_institution_prospects','buyers',
+    'commission_terms','commissions','deals','discovery_demand_signals',
+    'discovery_sources','global_partnership_messages','global_partnerships',
+    'interactions','opportunity_cost_estimates','opportunity_matches',
+    'opportunity_verification_events','quote_items','rfq_items','rfqs',
+    'sourcing_opportunities','supplier_quotes','suppliers','tasks'
+  ];
+begin
+  select id into v_org_id from public.organizations where slug='aytoman-global';
+  if v_org_id is null then raise exception 'Initial Aytoman Global organization was not created'; end if;
+
+  foreach v_table in array v_tables loop
+    execute format('alter table public.%I add column if not exists organization_id uuid references public.organizations(id)',v_table);
+    execute format('update public.%I set organization_id=$1 where organization_id is null',v_table) using v_org_id;
+    execute format('alter table public.%I alter column organization_id set default private.current_organization_id()',v_table);
+    execute format('alter table public.%I alter column organization_id set not null',v_table);
+    execute format('create index if not exists %I on public.%I(organization_id)',v_table||'_organization_id_idx',v_table);
+    execute format('alter table public.%I enable row level security',v_table);
+
+    for v_policy in
+      select policyname from pg_policies
+      where schemaname='public' and tablename=v_table
+    loop
+      execute format('drop policy %I on public.%I',v_policy.policyname,v_table);
+    end loop;
+
+    execute format('create policy %I on public.%I for select to authenticated using (private.is_org_member(organization_id))',v_table||'_org_select',v_table);
+    execute format('create policy %I on public.%I for insert to authenticated with check (private.has_org_write_access(organization_id))',v_table||'_org_insert',v_table);
+    execute format('create policy %I on public.%I for update to authenticated using (private.has_org_write_access(organization_id)) with check (private.has_org_write_access(organization_id))',v_table||'_org_update',v_table);
+    execute format('create policy %I on public.%I for delete to authenticated using (private.is_org_owner_or_admin(organization_id))',v_table||'_org_delete',v_table);
+  end loop;
+end;
+$$;
+
+alter table public.organizations enable row level security;
+alter table public.organization_memberships enable row level security;
+drop policy if exists organizations_member_read on public.organizations;
+create policy organizations_member_read on public.organizations
+  for select to authenticated using (private.is_org_member(id));
+drop policy if exists organizations_owner_insert on public.organizations;
+create policy organizations_owner_insert on public.organizations
+  for insert to authenticated with check (private.is_platform_owner() and created_by=(select auth.uid()));
+drop policy if exists organizations_admin_update on public.organizations;
+create policy organizations_admin_update on public.organizations
+  for update to authenticated using (private.is_org_owner_or_admin(id))
+  with check (private.is_org_owner_or_admin(id));
+drop policy if exists organization_memberships_member_read on public.organization_memberships;
+create policy organization_memberships_member_read on public.organization_memberships
+  for select to authenticated using (private.is_org_member(organization_id) or user_id=(select auth.uid()));
+drop policy if exists organization_memberships_admin_insert on public.organization_memberships;
+create policy organization_memberships_admin_insert on public.organization_memberships
+  for insert to authenticated with check (private.is_org_owner_or_admin(organization_id));
+drop policy if exists organization_memberships_admin_update on public.organization_memberships;
+create policy organization_memberships_admin_update on public.organization_memberships
+  for update to authenticated using (private.is_org_owner_or_admin(organization_id))
+  with check (private.is_org_owner_or_admin(organization_id));
+drop policy if exists organization_memberships_admin_delete on public.organization_memberships;
+create policy organization_memberships_admin_delete on public.organization_memberships
+  for delete to authenticated using (private.is_org_owner_or_admin(organization_id));
+
+-- Enforce same-organization foreign-key relationships in addition to RLS.
+do $$
+declare
+  v_item text[];
+  v_table text;
+  v_trigger text;
+begin
+  for v_item in
+    select array[x.table_name,x.column_name,x.parent_table]
+    from (values
+      ('rfqs','buyer_id','buyers'),
+      ('rfq_items','rfq_id','rfqs'),
+      ('supplier_quotes','rfq_id','rfqs'),
+      ('supplier_quotes','supplier_id','suppliers'),
+      ('quote_items','quote_id','supplier_quotes'),
+      ('quote_items','rfq_item_id','rfq_items'),
+      ('deals','buyer_id','buyers'),
+      ('deals','supplier_id','suppliers'),
+      ('deals','rfq_id','rfqs'),
+      ('deals','quote_id','supplier_quotes'),
+      ('deals','opportunity_id','sourcing_opportunities'),
+      ('commission_terms','deal_id','deals'),
+      ('commissions','deal_id','deals'),
+      ('commissions','commission_terms_id','commission_terms'),
+      ('interactions','buyer_id','buyers'),
+      ('interactions','supplier_id','suppliers'),
+      ('interactions','rfq_id','rfqs'),
+      ('interactions','deal_id','deals'),
+      ('tasks','buyer_id','buyers'),
+      ('tasks','supplier_id','suppliers'),
+      ('tasks','rfq_id','rfqs'),
+      ('tasks','deal_id','deals'),
+      ('sourcing_opportunities','supplier_id','suppliers'),
+      ('sourcing_opportunities','discovery_source_id','discovery_sources'),
+      ('discovery_demand_signals','discovery_source_id','discovery_sources'),
+      ('opportunity_matches','opportunity_id','sourcing_opportunities'),
+      ('opportunity_matches','rfq_id','rfqs'),
+      ('opportunity_matches','rfq_item_id','rfq_items'),
+      ('opportunity_cost_estimates','opportunity_id','sourcing_opportunities'),
+      ('opportunity_verification_events','opportunity_id','sourcing_opportunities'),
+      ('opportunity_verification_events','supplier_id','suppliers'),
+      ('global_partnership_messages','partnership_id','global_partnerships'),
+      ('aqiqah_institution_messages','prospect_id','aqiqah_institution_prospects')
+    ) as x(table_name,column_name,parent_table)
+  loop
+    v_table := v_item[1];
+    v_trigger := left(v_table||'_'||v_item[2]||'_same_org',60);
+    execute format('drop trigger if exists %I on public.%I',v_trigger,v_table);
+    execute format(
+      'create trigger %I before insert or update on public.%I for each row execute function private.enforce_same_organization_references(%L,%L)',
+      v_trigger,v_table,v_item[2],v_item[3]
+    );
+  end loop;
+end;
+$$;
+
+-- Geographic fields must be supplied explicitly; no Tanzania or China auto-selection.
+alter table public.buyers alter column country drop default;
+alter table public.suppliers alter column country drop default;
+alter table public.rfqs alter column destination_country drop default;
+
+-- Official API/platform integration is a separate, evidence-backed state from an application approval.
+alter table public.global_partnerships
+  add column if not exists integration_status text not null default 'not_requested',
+  add column if not exists integration_approval_reference text,
+  add column if not exists integration_approved_at timestamptz,
+  add column if not exists integration_verified_by uuid references public.profiles(id),
+  add column if not exists integration_method text;
+
+alter table public.global_partnerships
+  drop constraint if exists global_partnerships_integration_status_check;
+alter table public.global_partnerships
+  add constraint global_partnerships_integration_status_check
+  check (integration_status in ('not_requested','approval_requested','approved','credentials_pending','connected','rejected','suspended'));
+alter table public.global_partnerships
+  drop constraint if exists global_partnerships_integration_evidence_check;
+alter table public.global_partnerships
+  add constraint global_partnerships_integration_evidence_check
+  check (
+    integration_status not in ('approved','credentials_pending','connected')
+    or (nullif(trim(integration_approval_reference),'') is not null and integration_approved_at is not null)
+  );
+
+create index if not exists global_partnerships_integration_status_idx
+  on public.global_partnerships(organization_id,integration_status);
+
+create or replace function private.guard_official_platform_integration()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.integration_status in ('approved','credentials_pending','connected')
+     and (nullif(trim(new.integration_approval_reference),'') is null or new.integration_approved_at is null) then
+    raise exception 'Official platform integration requires documented approval evidence and approval date';
+  end if;
+  if new.integration_status='connected' and nullif(trim(new.integration_method),'') is null then
+    raise exception 'Connected platform status requires a documented integration method';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists global_partnerships_official_integration_guard on public.global_partnerships;
+create trigger global_partnerships_official_integration_guard
+before insert or update of integration_status,integration_approval_reference,integration_approved_at,integration_method
+on public.global_partnerships
+for each row execute function private.guard_official_platform_integration();
