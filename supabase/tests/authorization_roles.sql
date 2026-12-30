@@ -46,6 +46,13 @@ from public.organizations o where o.slug='second-ci-tenant'
 on conflict (organization_id,user_id) do update
 set role=excluded.role,status='active',is_default=true;
 
+-- The same user may belong to multiple organizations but has only one active workspace at a time.
+insert into public.organization_memberships (organization_id,user_id,role,status,is_default)
+select o.id,'10000000-0000-4000-8000-000000000001','viewer','active',false
+from public.organizations o where o.slug='second-ci-tenant'
+on conflict (organization_id,user_id) do update
+set role='viewer',status='active',is_default=false;
+
 update public.profiles p
 set active_organization_id=o.id
 from public.organizations o
@@ -116,7 +123,25 @@ begin
   delete from public.sourcing_opportunities where id='20000000-0000-4000-8000-000000000001';
   get diagnostics v_rows = row_count;
   if v_rows <> 1 then raise exception 'TEST FAILURE: owner could not delete opportunity'; end if;
-end $$;
+end $;
+
+-- Switching to a second organization changes the RLS scope and applies that organization's role.
+select public.set_active_organization((select id from public.organizations where slug='second-ci-tenant'));
+do $
+declare v_count integer;
+begin
+  select count(*) into v_count from public.sourcing_opportunities;
+  if v_count <> 1 or not exists (select 1 from public.sourcing_opportunities where title='CI second-tenant seed') then
+    raise exception 'TEST FAILURE: active organization switch did not scope records to the selected organization';
+  end if;
+  begin
+    insert into public.sourcing_opportunities (title) values ('CI cross-org viewer insert');
+    raise exception 'TEST FAILURE: viewer membership in selected organization could write';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $;
+select public.set_active_organization((select id from public.organizations where slug='aytoman-global'));
 
 -- Staff: read/write, but cannot delete.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
