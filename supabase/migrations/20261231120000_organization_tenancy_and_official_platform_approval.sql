@@ -45,9 +45,16 @@ begin
   if new.created_by is not null then
     insert into public.organization_memberships
       (organization_id,user_id,role,status,is_default,invited_by)
-    values (new.id,new.created_by,'owner','active',true,new.created_by)
+    values (
+      new.id,new.created_by,'owner','active',
+      not exists (
+        select 1 from public.organization_memberships m
+        where m.user_id=new.created_by and m.status='active' and m.is_default
+      ),
+      new.created_by
+    )
     on conflict (organization_id,user_id) do update
-      set role='owner',status='active',is_default=true,updated_at=now();
+      set role='owner',status='active',is_default=excluded.is_default,updated_at=now();
     update public.profiles
        set active_organization_id=new.id,updated_at=now()
      where id=new.created_by;
