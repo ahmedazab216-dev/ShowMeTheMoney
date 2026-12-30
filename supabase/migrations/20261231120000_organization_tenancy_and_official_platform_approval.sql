@@ -366,6 +366,18 @@ drop policy if exists organization_memberships_admin_delete on public.organizati
 create policy organization_memberships_admin_delete on public.organization_memberships
   for delete to authenticated using (private.is_org_owner_or_admin(organization_id));
 
+-- Global profile role management is reserved for the platform owner; tenant roles live in memberships.
+drop policy if exists "owners delete profiles" on public.profiles;
+create policy profiles_platform_owner_delete on public.profiles
+  for delete to authenticated using (private.is_platform_owner());
+drop policy if exists "owners insert profiles" on public.profiles;
+create policy profiles_platform_owner_insert on public.profiles
+  for insert to authenticated with check (private.is_platform_owner());
+drop policy if exists "owners update profiles" on public.profiles;
+create policy profiles_platform_owner_update on public.profiles
+  for update to authenticated using (private.is_platform_owner())
+  with check (private.is_platform_owner());
+
 -- Profile details are visible only to the signed-in user and members of the same active organization.
 drop policy if exists "team read profiles" on public.profiles;
 drop policy if exists profiles_org_read on public.profiles;
