@@ -35,6 +35,32 @@ create index if not exists organization_memberships_user_status_idx
 create index if not exists organization_memberships_org_role_idx
   on public.organization_memberships(organization_id,role,status);
 
+create or replace function private.bootstrap_organization_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if new.created_by is not null then
+    insert into public.organization_memberships
+      (organization_id,user_id,role,status,is_default,invited_by)
+    values (new.id,new.created_by,'owner','active',true,new.created_by)
+    on conflict (organization_id,user_id) do update
+      set role='owner',status='active',is_default=true,updated_at=now();
+    update public.profiles
+       set active_organization_id=new.id,updated_at=now()
+     where id=new.created_by;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists organizations_bootstrap_owner on public.organizations;
+create trigger organizations_bootstrap_owner
+after insert on public.organizations
+for each row execute function private.bootstrap_organization_owner();
+
 insert into public.organizations (name,slug,created_by)
 select 'Aytoman Global','aytoman-global',
        (select p.id from public.profiles p where p.role='owner' and p.is_active order by p.created_at limit 1)
