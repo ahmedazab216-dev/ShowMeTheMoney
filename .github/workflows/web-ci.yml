@@ -191,6 +191,11 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             -v ON_ERROR_STOP=1 \
             -f supabase/tests/authorization_roles.sql
+      - name: Run commission idempotency test
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            -v ON_ERROR_STOP=1 \
+            -f supabase/tests/commission_idempotency.sql
       - name: Stop and remove disposable database stack
         if: always()
         run: supabase stop --no-backup
