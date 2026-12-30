@@ -329,7 +329,7 @@ create unique index global_partnerships_platform_country_uidx
 drop index if exists public.aqiqah_institution_prospects_name_country_uidx;
 create unique index aqiqah_institution_prospects_name_country_uidx
   on public.aqiqah_institution_prospects(organization_id,lower(institution_name),lower(coalesce(country,'')));
-drop index if exists public.discovery_sources_source_url_key;
+alter table public.discovery_sources drop constraint if exists discovery_sources_source_url_key;
 create unique index discovery_sources_source_url_org_uidx
   on public.discovery_sources(organization_id,source_url);
 drop index if exists public.global_partnership_messages_external_id_uidx;
