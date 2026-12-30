@@ -1,9 +1,9 @@
 name: Web and Android CI
 on:
   pull_request:
-    branches: [main, feature/trade-crm-v1-workspace]
+    branches: [main, feature/trade-crm-v1-workspace, integration/aytoman-global-foundation]
   push:
-    branches: [main, feature/trade-crm-v1-workspace, feature/global-opportunity-engine-v1.1]
+    branches: [main, feature/trade-crm-v1-workspace, feature/global-opportunity-engine-v1.1, integration/aytoman-global-foundation]
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
