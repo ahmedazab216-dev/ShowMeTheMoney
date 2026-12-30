@@ -1,5 +1,5 @@
--- Aytoman Global: multi-organization tenancy, isolation and platform-approval controls.
--- Existing records are preserved and assigned to the initial Aytoman Global organization.
+-- Automan Global: multi-organization tenancy, isolation and platform-approval controls.
+-- Existing records are preserved and assigned to the initial Automan Global organization.
 -- This migration must be validated in disposable CI before any production deployment.
 
 create table if not exists public.organizations (
@@ -69,7 +69,7 @@ after insert on public.organizations
 for each row execute function private.bootstrap_organization_owner();
 
 insert into public.organizations (name,slug,created_by)
-select 'Aytoman Global','aytoman-global',
+select 'Automan Global','automan-global',
        (select p.id from public.profiles p where p.role='owner' and p.is_active order by p.created_at limit 1)
 on conflict (slug) do nothing;
 
@@ -79,12 +79,12 @@ insert into public.organization_memberships
 select o.id,p.id,case when p.role in ('owner','admin','staff','viewer') then p.role else 'viewer' end,'active',true
 from public.organizations o
 cross join public.profiles p
-where o.slug='aytoman-global' and p.is_active
+where o.slug='automan-global' and p.is_active
 on conflict (organization_id,user_id) do update
 set role=excluded.role,status='active',is_default=true,updated_at=now();
 
 update public.profiles
-set active_organization_id=(select id from public.organizations where slug='aytoman-global')
+set active_organization_id=(select id from public.organizations where slug='automan-global')
 where active_organization_id is null and is_active;
 
 create index if not exists profiles_active_organization_id_idx
@@ -130,7 +130,7 @@ as $$
       where p.id=(select auth.uid()) and p.is_active
       limit 1
     ),
-    (select o.id from public.organizations o where o.slug='aytoman-global' and o.status='active' limit 1)
+    (select o.id from public.organizations o where o.slug='automan-global' and o.status='active' limit 1)
   );
 $$;
 
@@ -392,8 +392,8 @@ declare
     'sourcing_opportunities','supplier_quotes','suppliers','tasks'
   ];
 begin
-  select id into v_org_id from public.organizations where slug='aytoman-global';
-  if v_org_id is null then raise exception 'Initial Aytoman Global organization was not created'; end if;
+  select id into v_org_id from public.organizations where slug='automan-global';
+  if v_org_id is null then raise exception 'Initial Automan Global organization was not created'; end if;
 
   foreach v_table in array v_tables loop
     execute format('alter table public.%I add column if not exists organization_id uuid references public.organizations(id)',v_table);
