@@ -135,6 +135,19 @@ as $$
   );
 $$;
 
+create or replace function private.prevent_organization_transfer()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if old.organization_id is distinct from new.organization_id then
+    raise exception 'Moving a record between organizations is not permitted; use an audited transfer workflow';
+  end if;
+  return new;
+end;
+$;
+
 create or replace function private.enforce_same_organization_references()
 returns trigger
 language plpgsql
@@ -203,6 +216,8 @@ begin
     execute format('alter table public.%I alter column organization_id set not null',v_table);
     execute format('create index if not exists %I on public.%I(organization_id)',v_table||'_organization_id_idx',v_table);
     execute format('alter table public.%I enable row level security',v_table);
+    execute format('drop trigger if exists %I on public.%I',v_table||'_prevent_org_transfer',v_table);
+    execute format('create trigger %I before update of organization_id on public.%I for each row execute function private.prevent_organization_transfer()',v_table||'_prevent_org_transfer',v_table);
 
     for v_policy in
       select policyname from pg_policies
@@ -283,6 +298,7 @@ begin
       ('opportunity_matches','opportunity_id','sourcing_opportunities'),
       ('opportunity_matches','rfq_id','rfqs'),
       ('opportunity_matches','rfq_item_id','rfq_items'),
+      ('opportunity_matches','deal_id','deals'),
       ('opportunity_cost_estimates','opportunity_id','sourcing_opportunities'),
       ('opportunity_verification_events','opportunity_id','sourcing_opportunities'),
       ('opportunity_verification_events','supplier_id','suppliers'),
@@ -305,6 +321,25 @@ $$;
 alter table public.buyers alter column country drop default;
 alter table public.suppliers alter column country drop default;
 alter table public.rfqs alter column destination_country drop default;
+
+-- Deduplication keys are scoped to each organization rather than shared globally.
+drop index if exists public.global_partnerships_platform_country_uidx;
+create unique index global_partnerships_platform_country_uidx
+  on public.global_partnerships(organization_id,lower(platform_name),lower(coalesce(country,'')));
+drop index if exists public.aqiqah_institution_prospects_name_country_uidx;
+create unique index aqiqah_institution_prospects_name_country_uidx
+  on public.aqiqah_institution_prospects(organization_id,lower(institution_name),lower(coalesce(country,'')));
+drop index if exists public.discovery_sources_source_url_key;
+create unique index discovery_sources_source_url_org_uidx
+  on public.discovery_sources(organization_id,source_url);
+drop index if exists public.global_partnership_messages_external_id_uidx;
+create unique index global_partnership_messages_external_id_uidx
+  on public.global_partnership_messages(organization_id,external_message_id)
+  where external_message_id is not null;
+drop index if exists public.aqiqah_messages_external_id_uidx;
+create unique index aqiqah_messages_external_id_uidx
+  on public.aqiqah_institution_messages(organization_id,external_message_id)
+  where external_message_id is not null;
 
 -- Official API/platform integration is a separate, evidence-backed state from an application approval.
 alter table public.global_partnerships
