@@ -36,3 +36,20 @@ select,.form-grid select{border:1px solid #dfe7e1;border-radius:8px;padding:11px
 .match-score small{display:block;font-size:9px;font-weight:600}
 
 .cost-preview{margin:16px 0;padding:14px 16px;border:1px solid #dce8dd;border-radius:12px;background:#f5f9f5;color:#26372d}.cost-preview>div{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0;font-size:13px;font-weight:700}.cost-preview small{display:block;color:#65776a;font-size:11px;line-height:1.5}
+
+
+/* Aytoman Global partnership and institution workspaces */
+.community-disclaimer{margin-top:16px;padding:15px 17px;border:1px solid #eadba9;border-radius:12px;background:#fff9e8;color:#6d5a24;font-size:12px;line-height:1.6}
+.community-disclaimer p{margin:6px 0 0;color:#66756b}
+.community-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.community-card{padding:18px;border:1px solid #e5ebe6;border-radius:12px;background:#f8faf8;color:#24563a}
+.community-card h4{margin:10px 0 7px;color:#243b2d;font-size:14px}
+.community-card p{margin:0;color:#66756b;font-size:12px;line-height:1.6}
+.community-contact{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:9px;background:#1d5739;color:white;text-decoration:none;font-size:12px;font-weight:700}
+.community-mark{width:60px;height:60px;display:grid;place-items:center;border-radius:14px;background:#fff6dc;color:#92701c}
+.hunt-filters{display:flex;flex-wrap:wrap;gap:7px}
+.hunt-filter{border:1px solid #dfe7e1;border-radius:9px;padding:8px 11px;background:white;color:#52645a;font-size:12px;cursor:pointer}
+.hunt-filter.active{background:#e8f2e9;border-color:#9ab9a1;color:#1c5739;font-weight:700}
+.form-grid label.wide{grid-column:1/-1}
+.form-grid select{width:100%;border:1px solid #dfe5df;border-radius:8px;padding:10px;background:#fff;font:inherit}
+@media(max-width:800px){.community-grid{grid-template-columns:1fr}}
