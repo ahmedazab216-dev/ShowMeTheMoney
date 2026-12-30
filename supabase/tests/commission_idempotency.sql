@@ -1,5 +1,5 @@
 -- Runs only against the disposable local Supabase database created by CI.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 
 do $$
