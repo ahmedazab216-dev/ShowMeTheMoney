@@ -149,16 +149,20 @@ end $$;
 
 -- A second organization's owner sees only that organization's data.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
-do $$
+do $
+declare v_count integer;
 begin
-  if (select count(*) from public.sourcing_opportunities) <> 1
-     or not exists (select 1 from public.sourcing_opportunities where title='CI second-tenant seed') then
-    raise exception 'TEST FAILURE: second organization owner cannot see its own records';
+  select count(*) into v_count from public.sourcing_opportunities;
+  if v_count <> 1 then
+    raise exception 'TEST FAILURE: second organization owner can see records outside their organization or cannot read own data';
+  end if;
+  if not exists (select 1 from public.sourcing_opportunities where title='CI second-tenant seed') then
+    raise exception 'TEST FAILURE: second organization owner cannot see its own seed record';
   end if;
   if exists (select 1 from public.sourcing_opportunities where title='CI role-matrix seed') then
     raise exception 'TEST FAILURE: second organization owner can read Aytoman Global data';
   end if;
-end $$;
+end $;
 
 -- Inactive profile: no team read and no writes.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
