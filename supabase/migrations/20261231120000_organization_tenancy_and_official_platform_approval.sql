@@ -356,12 +356,18 @@ create unique index if not exists supplier_quotes_rfq_id_supplier_id_quote_refer
   on public.supplier_quotes(rfq_id,supplier_id,quote_reference);
 
 -- Numbered RFQs and deals need database-generated identifiers on fresh installations too.
+alter table public.rfqs add column if not exists rfq_number bigint;
 create sequence if not exists public.rfq_number_seq;
 create sequence if not exists public.deal_number_seq;
+update public.rfqs set rfq_number=nextval('public.rfq_number_seq') where rfq_number is null;
+update public.deals set deal_number=nextval('public.deal_number_seq') where deal_number is null;
 select setval('public.rfq_number_seq',greatest(coalesce((select max(rfq_number)+1 from public.rfqs),1),1),false);
 select setval('public.deal_number_seq',greatest(coalesce((select max(deal_number)+1 from public.deals),1),1),false);
 alter table public.rfqs alter column rfq_number set default nextval('public.rfq_number_seq');
+alter table public.rfqs alter column rfq_number set not null;
 alter table public.deals alter column deal_number set default nextval('public.deal_number_seq');
+create unique index if not exists rfqs_rfq_number_key on public.rfqs(rfq_number);
+create unique index if not exists deals_deal_number_key on public.deals(deal_number);
 grant usage,select on sequence public.rfq_number_seq to authenticated;
 grant usage,select on sequence public.deal_number_seq to authenticated;
 
