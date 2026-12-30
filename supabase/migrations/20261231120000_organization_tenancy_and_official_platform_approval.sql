@@ -279,6 +279,83 @@ grant execute on function private.has_org_write_access(uuid) to authenticated;
 grant execute on function private.is_org_owner_or_admin(uuid) to authenticated;
 grant execute on function private.is_platform_owner() to authenticated;
 
+-- Complete the fresh-install baseline for CRM modules that existed in the live database
+-- but were not represented in the disposable CI bootstrap schema.
+create table if not exists public.supplier_quotes (
+  id uuid primary key default gen_random_uuid(),
+  rfq_id uuid not null references public.rfqs(id) on delete cascade,
+  supplier_id uuid not null references public.suppliers(id) on delete restrict,
+  quote_reference text,
+  currency text not null default 'USD',
+  incoterm text,
+  total_amount numeric,
+  freight_amount numeric,
+  validity_date date,
+  production_lead_days integer,
+  payment_terms text,
+  sample_terms text,
+  quote_status text not null default 'received',
+  verification_notes text,
+  source_document_url text,
+  notes text,
+  received_at timestamptz not null default now(),
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.quote_items (
+  id uuid primary key default gen_random_uuid(),
+  quote_id uuid not null references public.supplier_quotes(id) on delete cascade,
+  rfq_item_id uuid references public.rfq_items(id) on delete set null,
+  product_name text not null,
+  quantity numeric,
+  unit_price numeric,
+  line_total numeric,
+  specifications text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.interactions (
+  id uuid primary key default gen_random_uuid(),
+  buyer_id uuid references public.buyers(id) on delete set null,
+  supplier_id uuid references public.suppliers(id) on delete set null,
+  rfq_id uuid references public.rfqs(id) on delete set null,
+  deal_id uuid references public.deals(id) on delete set null,
+  channel text not null default 'email',
+  direction text not null default 'outbound',
+  subject text,
+  summary text not null,
+  outcome text,
+  follow_up_at timestamptz,
+  external_message_id text,
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text,
+  due_at timestamptz,
+  status text not null default 'open',
+  priority text not null default 'normal',
+  buyer_id uuid references public.buyers(id) on delete set null,
+  supplier_id uuid references public.suppliers(id) on delete set null,
+  rfq_id uuid references public.rfqs(id) on delete set null,
+  deal_id uuid references public.deals(id) on delete set null,
+  assigned_to uuid references public.profiles(id),
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists supplier_quotes_rfq_idx on public.supplier_quotes(rfq_id);
+create index if not exists supplier_quotes_supplier_idx on public.supplier_quotes(supplier_id);
+create index if not exists quote_items_quote_idx on public.quote_items(quote_id);
+create index if not exists interactions_follow_up_idx on public.interactions(follow_up_at);
+create index if not exists tasks_due_status_idx on public.tasks(status,due_at);
+
 -- Tenant-owned business records. The existing rows are retained in the initial organization.
 do $$
 declare
