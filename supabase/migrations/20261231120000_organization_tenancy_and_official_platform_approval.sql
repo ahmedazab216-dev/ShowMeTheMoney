@@ -452,7 +452,7 @@ create policy organizations_admin_update on public.organizations
   with check (private.is_org_owner_or_admin(id));
 drop policy if exists organization_memberships_member_read on public.organization_memberships;
 create policy organization_memberships_member_read on public.organization_memberships
-  for select to authenticated using (private.can_view_organization(organization_id) or user_id=(select auth.uid()));
+  for select to authenticated using (private.is_org_member(organization_id) or user_id=(select auth.uid()));
 drop policy if exists organization_memberships_admin_insert on public.organization_memberships;
 create policy organization_memberships_admin_insert on public.organization_memberships
   for insert to authenticated with check (private.is_org_owner_or_admin(organization_id));
