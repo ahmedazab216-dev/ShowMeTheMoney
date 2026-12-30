@@ -127,7 +127,7 @@ end $;
 
 -- Switching to a second organization changes the RLS scope and applies that organization's role.
 select public.set_active_organization((select id from public.organizations where slug='second-ci-tenant'));
-do $
+do $$
 declare v_count integer;
 begin
   select count(*) into v_count from public.sourcing_opportunities;
@@ -174,7 +174,7 @@ end $$;
 
 -- A second organization's owner sees only that organization's data.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
-do $
+do $$
 declare v_count integer;
 begin
   select count(*) into v_count from public.sourcing_opportunities;
