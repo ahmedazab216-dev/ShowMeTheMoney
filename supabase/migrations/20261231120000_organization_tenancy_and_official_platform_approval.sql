@@ -12,6 +12,9 @@ create table if not exists public.organizations (
   updated_at timestamptz not null default now()
 );
 
+alter table public.profiles
+  add column if not exists active_organization_id uuid references public.organizations(id);
+
 create table if not exists public.organization_memberships (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
@@ -47,6 +50,13 @@ where o.slug='aytoman-global' and p.is_active
 on conflict (organization_id,user_id) do update
 set role=excluded.role,status='active',is_default=true,updated_at=now();
 
+update public.profiles
+set active_organization_id=(select id from public.organizations where slug='aytoman-global')
+where active_organization_id is null and is_active;
+
+create index if not exists profiles_active_organization_id_idx
+  on public.profiles(active_organization_id);
+
 create or replace function private.current_organization_id()
 returns uuid
 language sql
@@ -56,13 +66,12 @@ set search_path = ''
 as $$
   select coalesce(
     (
-      select m.organization_id
-      from public.organization_memberships m
+      select p.active_organization_id
+      from public.profiles p
+      join public.organization_memberships m
+        on m.organization_id=p.active_organization_id and m.user_id=p.id and m.status='active'
       join public.organizations o on o.id=m.organization_id and o.status='active'
-      where m.user_id=(select auth.uid())
-        and m.status='active'
-        and m.is_default
-      order by m.created_at
+      where p.id=(select auth.uid()) and p.is_active
       limit 1
     ),
     (select o.id from public.organizations o where o.slug='aytoman-global' and o.status='active' limit 1)
@@ -83,8 +92,26 @@ as $$
       and m.user_id=(select auth.uid())
       and m.status='active'
       and o.status='active'
+      and exists (select 1 from public.profiles p where p.id=m.user_id and p.is_active and p.active_organization_id=p_organization_id)
   );
-$$;
+$;
+
+create or replace function private.can_view_organization(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.organization_memberships m
+    join public.organizations o on o.id=m.organization_id
+    where m.organization_id=p_organization_id
+      and m.user_id=(select auth.uid())
+      and m.status='active'
+      and o.status='active'
+  );
+$;
 
 create or replace function private.has_org_write_access(p_organization_id uuid)
 returns boolean
@@ -101,6 +128,7 @@ as $$
       and m.status='active'
       and m.role in ('owner','admin','staff')
       and o.status='active'
+      and exists (select 1 from public.profiles p where p.id=m.user_id and p.is_active and p.active_organization_id=p_organization_id)
   );
 $$;
 
@@ -119,6 +147,7 @@ as $$
       and m.status='active'
       and m.role in ('owner','admin')
       and o.status='active'
+      and exists (select 1 from public.profiles p where p.id=m.user_id and p.is_active and p.active_organization_id=p_organization_id)
   );
 $$;
 
@@ -187,6 +216,7 @@ $$;
 grant usage on schema private to authenticated;
 grant execute on function private.current_organization_id() to authenticated;
 grant execute on function private.is_org_member(uuid) to authenticated;
+grant execute on function private.can_view_organization(uuid) to authenticated;
 grant execute on function private.has_org_write_access(uuid) to authenticated;
 grant execute on function private.is_org_owner_or_admin(uuid) to authenticated;
 grant execute on function private.is_platform_owner() to authenticated;
@@ -234,11 +264,29 @@ begin
 end;
 $$;
 
+create or replace function public.set_active_organization(p_organization_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if not private.can_view_organization(p_organization_id) then
+    raise exception 'You are not an active member of this organization';
+  end if;
+  update public.profiles
+     set active_organization_id=p_organization_id,updated_at=now()
+   where id=(select auth.uid()) and is_active;
+  if not found then raise exception 'Active profile not found'; end if;
+end;
+$;
+grant execute on function public.set_active_organization(uuid) to authenticated;
+
 alter table public.organizations enable row level security;
 alter table public.organization_memberships enable row level security;
 drop policy if exists organizations_member_read on public.organizations;
 create policy organizations_member_read on public.organizations
-  for select to authenticated using (private.is_org_member(id));
+  for select to authenticated using (private.can_view_organization(id));
 drop policy if exists organizations_owner_insert on public.organizations;
 create policy organizations_owner_insert on public.organizations
   for insert to authenticated with check (private.is_platform_owner() and created_by=(select auth.uid()));
@@ -248,7 +296,7 @@ create policy organizations_admin_update on public.organizations
   with check (private.is_org_owner_or_admin(id));
 drop policy if exists organization_memberships_member_read on public.organization_memberships;
 create policy organization_memberships_member_read on public.organization_memberships
-  for select to authenticated using (private.is_org_member(organization_id) or user_id=(select auth.uid()));
+  for select to authenticated using (private.can_view_organization(organization_id) or user_id=(select auth.uid()));
 drop policy if exists organization_memberships_admin_insert on public.organization_memberships;
 create policy organization_memberships_admin_insert on public.organization_memberships
   for insert to authenticated with check (private.is_org_owner_or_admin(organization_id));
