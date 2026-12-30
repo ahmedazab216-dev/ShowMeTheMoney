@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.automanbey.showmethemoney',
-  appName: 'Aytoman Global',
+  appName: 'Automan Global',
   webDir: 'dist',
   android: { allowMixedContent: false },
   server: { androidScheme: 'https' }
