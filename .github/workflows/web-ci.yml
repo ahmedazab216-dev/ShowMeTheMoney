@@ -81,8 +81,8 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/show-me-the-money-upload.jks"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/show-me-the-money-upload.jks" >> "$GITHUB_ENV"
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aytoman-global-upload.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/aytoman-global-upload.jks" >> "$GITHUB_ENV"
             echo "ANDROID_SIGNING_ENABLED=true" >> "$GITHUB_ENV"
           else
             echo "ANDROID_SIGNING_ENABLED=false" >> "$GITHUB_ENV"
@@ -127,7 +127,7 @@ jobs:
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: show-me-the-money-android-${{ github.run_number }}
+          name: aytoman-global-android-${{ github.run_number }}
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab
