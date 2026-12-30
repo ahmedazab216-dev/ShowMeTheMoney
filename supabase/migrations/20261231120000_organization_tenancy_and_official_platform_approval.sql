@@ -366,6 +366,21 @@ drop policy if exists organization_memberships_admin_delete on public.organizati
 create policy organization_memberships_admin_delete on public.organization_memberships
   for delete to authenticated using (private.is_org_owner_or_admin(organization_id));
 
+-- Profile details are visible only to the signed-in user and members of the same active organization.
+drop policy if exists "team read profiles" on public.profiles;
+drop policy if exists profiles_org_read on public.profiles;
+create policy profiles_org_read on public.profiles
+  for select to authenticated
+  using (
+    id=(select auth.uid())
+    or exists (
+      select 1 from public.organization_memberships m
+      where m.user_id=profiles.id
+        and m.organization_id=private.current_organization_id()
+        and m.status='active'
+    )
+  );
+
 -- Enforce same-organization foreign-key relationships in addition to RLS.
 do $$
 declare
