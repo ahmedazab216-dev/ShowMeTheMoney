@@ -350,6 +350,8 @@ create table if not exists public.tasks (
   updated_at timestamptz not null default now()
 );
 
+alter table public.deals add column if not exists quote_id uuid references public.supplier_quotes(id) on delete set null;
+
 create index if not exists supplier_quotes_rfq_idx on public.supplier_quotes(rfq_id);
 create index if not exists supplier_quotes_supplier_idx on public.supplier_quotes(supplier_id);
 create index if not exists quote_items_quote_idx on public.quote_items(quote_id);
