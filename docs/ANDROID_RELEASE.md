@@ -1,9 +1,10 @@
-# Android release and Google Play test track
+# Aytoman Global Android release and Google Play test track
 
 ## Native application
 
 - Framework: Capacitor 9.2.1, pinned in `package.json`.
-- Application ID: `com.automanbey.showmethemoney`.
+- Display name: `Aytoman Global`.
+- Application ID: `com.automanbey.showmethemoney` (intentionally retained to preserve package continuity for future upgrades; do not change without a deliberate Play Store migration plan).
 - Web assets: Vite `dist/`.
 - Android target: API 37; minimum API 26.
 - Build outputs: debug APK for device testing and release AAB for Play.
@@ -45,7 +46,8 @@ The workflow deliberately does not upload on ordinary pushes. The app must exist
 
 Do not promote to closed/open testing or production until:
 - A signed AAB has been verified in Play Console.
-- Login, owner/staff/viewer permissions and RLS have passed authenticated tests.
+- Login, organization switching, owner/admin/staff/viewer permissions, tenant isolation and RLS have passed authenticated tests.
+- Official platform integrations are backed by documented authorization evidence.
 - RSS discovery has been tested with approved feeds and its imported records reviewed.
 - Supplier identity, stock availability and ownership evidence have been checked.
 - Match-to-deal conversion and commission evidence are tested end-to-end.
