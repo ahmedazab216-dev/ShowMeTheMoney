@@ -424,6 +424,9 @@ end;
 $$;
 
 -- Geographic fields must be supplied explicitly; no Tanzania or China auto-selection.
+-- The CI baseline may be older than the live CRM schema, so add these fields if absent.
+alter table public.buyers add column if not exists country text;
+alter table public.suppliers add column if not exists country text;
 alter table public.buyers alter column country drop default;
 alter table public.suppliers alter column country drop default;
 alter table public.rfqs alter column destination_country drop default;
